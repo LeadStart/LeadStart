@@ -118,7 +118,8 @@ export async function POST(req: NextRequest) {
     const { data: mbRows, error: mbError } = await admin
       .from("native_mailboxes")
       .select("email_address, display_name")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId)
+      .neq("status", "deleted");
     if (mbError) return NextResponse.json({ error: mbError.message }, { status: 500 });
     const mailboxes = (mbRows ?? []) as Pick<NativeMailbox, "email_address" | "display_name">[];
     if (mailboxes.length === 0) {

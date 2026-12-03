@@ -40,11 +40,14 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
   const domain = domainRow as SendingDomain;
 
   // Guard: never delete a domain that still has inboxes, that would orphan live
-  // mailboxes (and Google rejects deleting a domain that still has users).
+  // mailboxes (and Google rejects deleting a domain that still has users). A
+  // deleted inbox has no Google user left: it keeps its history, its domain
+  // link going null with the domain.
   const { count } = await admin
     .from("native_mailboxes")
     .select("id", { count: "exact", head: true })
-    .eq("domain_id", id);
+    .eq("domain_id", id)
+    .neq("status", "deleted");
   if (count && count > 0) {
     return NextResponse.json(
       { error: `This domain has ${count} inbox${count === 1 ? "" : "es"}. Remove them before deleting the domain.` },

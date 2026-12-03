@@ -72,11 +72,13 @@ async function loadDomain(
   return (data as SendingDomain | null) ?? null;
 }
 
+// Deleted inboxes (no Google user left) don't count toward the domain's cap.
 async function countInboxes(admin: AdminClient, domainId: string): Promise<number> {
   const { count } = await admin
     .from("native_mailboxes")
     .select("id", { count: "exact", head: true })
-    .eq("domain_id", domainId);
+    .eq("domain_id", domainId)
+    .neq("status", "deleted");
   return count ?? 0;
 }
 

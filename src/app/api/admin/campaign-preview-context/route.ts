@@ -132,7 +132,8 @@ export async function GET(req: NextRequest) {
     let query = admin
       .from("native_mailboxes")
       .select("*")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId)
+      .neq("status", "deleted");
     if (scopeClientId) query = query.eq("client_id", scopeClientId);
     const { data: mbs } = await query.limit(10);
     const rows = (mbs ?? []) as SenderRow[];

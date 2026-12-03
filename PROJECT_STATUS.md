@@ -1,6 +1,6 @@
 # LeadStart — Project Status
 
-> Last updated: 2026-11-17
+> Last updated: 2026-12-03
 >
 > **Lean current-state index.** This file is `@`-imported by `CLAUDE.md`, so it loads into every session — keep it short. Full per-initiative write-ups, the "What's Built" tables, the file-structure tree, and the backlog detail live in [`docs/PROJECT_STATUS_ARCHIVE.md`](docs/PROJECT_STATUS_ARCHIVE.md) (read on demand — **not** auto-loaded).
 
@@ -20,6 +20,12 @@ One line each — see the linked RESUME doc (repo root) or the archive for the f
 - **Onboarding / billing redesign** — **IN DESIGN.** Client-facing quote → email → welcome flow + an on-site Stripe payment modal + an admin alert. Mockup at [`mockups/client-facing-quote-billing.html`](mockups/client-facing-quote-billing.html). The **Workflows → Onboarding live-preview** (Admin → Workflows → Onboarding) is BUILT (local, unpushed) — renders the real proposal-email / hosted-quote / welcome surfaces from live default config, drift-guarded by `scripts/test-onboarding-preview-sync.ts`. Open items still tracked in the in-app **Tasks** list: native Microsoft channel, SMTP channel, and an admin "Quote signed" email.
 
 ## Recently shipped
+
+- **Deleting an inbox keeps its send history** (2026-12-03, task #1201 from LeadStart App's queue, migration `00143`). Daniel: "Delete all of the inboxes currently active on LeadStart associated with our campaigns for PolishPoint/TuBe (stop the billing-delete through Workspace connected via LeadStart)". The Delete inbox action deleted the Google Workspace user and then the LeadStart row, and the row took its `native_sends` with it: the 12 inboxes in question held 3,625 sends (2,451 PolishPoint, 1,174 TuBe), so both campaigns' sent counts and the client's report numbers would have gone to zero. Daniel's pick: delete in Google, keep the history.
+  - Delete (Mailboxes → an inbox's ⋯ → Delete inbox) still deletes the Google user first, which frees the seat; a Google error changes nothing in LeadStart. The row stays as status `deleted` with `deleted_at`: it leaves every campaign's pool, enrollments that may still send are unpinned (the sender fails one mid-thread, as before), and its sends, health history and replies keep pointing at it.
+  - Nothing sends from a deleted inbox, polls it, scores it, tests it or attaches it to a campaign; it isn't in the Mailboxes list, a domain's inbox count or cap, the heartbeat or the seed import. Answering a reply that came to it is refused with a plain message. The Mailboxes page lists deleted inboxes under a closed "Deleted from Google Workspace (n)" fold.
+  - Run on the 12 PolishPoint (cleanercareteam.com, cleanviewfacilities.com, cleanviewservice.com) and TuBe (gettubeseo.com) inboxes at 3:21 PM PST on 2026-12-03, after migration `00143` was applied, through this delete step: all 12 Google users deleted (Directory API now answers not found for each), all 12 rows `deleted` with their 3,625 sends kept, no campaign pool links left. daniel@workwithdanielt.com (the Workspace admin) and the paused David Cabrera / Inicio inboxes are not part of it.
+  - Code `src/lib/mailboxes/delete.ts`; test `scripts/test-mailbox-delete.ts` (27).
 
 - **Automatic mail never rings the client** (2026-11-17, task #860 from LeadStart App's queue). A PolishPoint lead's "I have transitioned to a new email server and can now be reached at …, please update your contacts" notice came 3 seconds after email 1 and was read as true_interest (Claude Haiku 0.82), so the client was emailed. The reply poller had already seen it as automatic mail (it left the sequence running), but that verdict never reached the classifier. Owner picks 2026-11-17:
   - **Changed-address notices are Out of Office** (silent): the prefilter's new rule (`ADDRESS_CHANGE_PATTERNS`) routes them to ooo unless the reply opens with an answer, asks a question, refuses, or hands off to someone else; the Claude prompt's ooo now covers every automatic notice (rule 13).

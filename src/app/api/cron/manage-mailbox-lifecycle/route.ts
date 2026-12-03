@@ -90,12 +90,13 @@ export async function GET(request: NextRequest) {
 
   // 3) All mailboxes on these domains, grouped by domain_id. Needed for
   // allMailboxesWarmed (ramp graduation) and the pause/resume/ramp-reset side
-  // effects.
+  // effects. Deleted inboxes (no Google user left) are no part of a domain's state.
   const domainIds = domains.map((d) => d.id);
   const { data: mbRows, error: mbErr } = await admin
     .from("native_mailboxes")
     .select("*")
-    .in("domain_id", domainIds);
+    .in("domain_id", domainIds)
+    .neq("status", "deleted");
   if (mbErr) {
     return NextResponse.json({ error: mbErr.message }, { status: 500 });
   }

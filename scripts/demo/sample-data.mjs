@@ -242,6 +242,11 @@ export async function sampleData(pg) {
       }
     }
   }
+  // An inbox deleted from Google Workspace (status 'deleted', migration 00143): kept for its history, in no campaign.
+  await insert(pg, 'public.native_mailboxes', {
+    id: uid('d3', 99), organization_id: ORG, client_id: clientId(DOMAINS[0].client), email_address: `retired@${DOMAINS[0].domain}`, display_name: 'Retired Sender',
+    status: 'deleted', deleted_at: ago(3), ramp_started_at: day(ago(70)), max_daily_cap: 20, domain_id: uid('d1', DOMAINS[0].n), tags: []
+  })
   await insert(pg, 'public.seed_inboxes', [
     { id: uid('d5', 1), organization_id: ORG, email_address: 'seed.one@example.com', label: 'Personal Gmail', provider: 'google_workspace', role: 'veteran' },
     { id: uid('d5', 2), organization_id: ORG, email_address: 'seed.two@example.net', label: 'Outlook test inbox', provider: 'microsoft_graph', role: 'fresh' }

@@ -108,14 +108,15 @@ export async function POST(req: NextRequest) {
   }
 
   // Attach only mailboxes that belong to this org, if any were selected. Unknown
-  // ids are dropped rather than failing the draft.
+  // and deleted ids are dropped rather than failing the draft.
   let validMailboxIds: string[] = [];
   if (mailboxIds.length > 0) {
     const { data: mbRows } = await admin
       .from("native_mailboxes")
       .select("id")
       .in("id", mailboxIds)
-      .eq("organization_id", orgId);
+      .eq("organization_id", orgId)
+      .neq("status", "deleted");
     validMailboxIds = ((mbRows as { id: string }[] | null) ?? []).map((r) => r.id);
 
     // Dedicated-inbox policy: reject any inbox already claimed by another

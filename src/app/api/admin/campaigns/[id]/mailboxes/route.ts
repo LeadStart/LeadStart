@@ -65,14 +65,16 @@ export async function PUT(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Keep only mailboxes that actually belong to this org.
+  // Keep only mailboxes that actually belong to this org and still exist in
+  // Google Workspace.
   let validIds: string[] = [];
   if (requested.length > 0) {
     const { data: mbRows } = await admin
       .from("native_mailboxes")
       .select("id")
       .in("id", requested)
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId)
+      .neq("status", "deleted");
     validIds = ((mbRows as { id: string }[] | null) ?? []).map((r) => r.id);
   }
   const desired = new Set(validIds);

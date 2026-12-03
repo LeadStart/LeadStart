@@ -879,7 +879,9 @@ export interface LeadReply {
 
 // ---------- Native email channel (migration 00056) ----------
 
-export type NativeMailboxStatus = "active" | "paused" | "error";
+// 'deleted' (migration 00143): its Google Workspace user was deleted; the row
+// stays so its send history does (src/lib/mailboxes/delete.ts).
+export type NativeMailboxStatus = "active" | "paused" | "error" | "deleted";
 
 // A client-owned Google Workspace sending inbox. LeadStart sends through it
 // via the Gmail API (service account + domain-wide delegation). The ramp
@@ -923,6 +925,8 @@ export interface NativeMailbox {
   health_components: HealthComponent[] | null;
   health_checked_at: string | null;
   health_paused_at: string | null;
+  // When its Google Workspace user was deleted (status 'deleted', migration 00143).
+  deleted_at?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -107,7 +107,20 @@ export async function GET() {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  const mailboxes = (mailboxRows ?? []) as NativeMailbox[];
+  // Deleted inboxes (their Google user is gone, migration 00143) stay out of the
+  // list, the domain counts and the campaign builder's picker: the page names
+  // them on their own, address and date only.
+  const allRows = (mailboxRows ?? []) as NativeMailbox[];
+  const mailboxes = allRows.filter((mb) => mb.status !== "deleted");
+  const deletedMailboxes = allRows
+    .filter((mb) => mb.status === "deleted")
+    .map((mb) => ({
+      id: mb.id,
+      email_address: mb.email_address,
+      display_name: mb.display_name,
+      deleted_at: mb.deleted_at ?? null,
+    }))
+    .sort((a, b) => (b.deleted_at ?? "").localeCompare(a.deleted_at ?? "") || a.email_address.localeCompare(b.email_address));
 
   // Usage: one pass over the last 7 days of sends for the whole org. Paged:
   // PostgREST truncates an un-ranged select at 1,000 rows, which ten inboxes at
@@ -202,6 +215,7 @@ export async function GET() {
 
   return NextResponse.json({
     mailboxes: enriched,
+    deleted_mailboxes: deletedMailboxes,
     seed_count: seedCountResult.count ?? 0,
     domains,
   });
@@ -267,6 +281,7 @@ export async function POST(req: NextRequest) {
       .from("native_mailboxes")
       .select("id", { count: "exact", head: true })
       .eq("domain_id", domainId)
+      .neq("status", "deleted")
       .neq("email_address", email);
     if ((count ?? 0) >= MAX_INBOXES_PER_DOMAIN) {
       return NextResponse.json(

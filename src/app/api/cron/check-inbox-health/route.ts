@@ -65,12 +65,13 @@ export async function GET(request: NextRequest) {
 
   const admin = createAdminClient();
 
-  // 1) All native mailboxes across every org, every status. Paused/error
-  // mailboxes are still scored (informational; enforcement only touches
-  // active ones).
+  // 1) All native mailboxes across every org, every status but deleted (no
+  // Google user left). Paused/error mailboxes are still scored (informational;
+  // enforcement only touches active ones).
   const { data: mailboxRows, error: mbError } = await admin
     .from("native_mailboxes")
     .select("*")
+    .neq("status", "deleted")
     .order("organization_id", { ascending: true });
   if (mbError) {
     return NextResponse.json({ error: mbError.message }, { status: 500 });

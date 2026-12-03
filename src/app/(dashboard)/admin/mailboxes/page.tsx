@@ -78,6 +78,12 @@ type MailboxRow = NativeMailbox & {
 
 type DomainRow = SendingDomain & { mailbox_count: number };
 
+// An inbox whose Google Workspace user was deleted (status 'deleted'): the list
+// API sends these apart, address and date only. Its send history stays.
+type DeletedMailboxRow = Pick<NativeMailbox, "id" | "email_address" | "display_name"> & {
+  deleted_at: string | null;
+};
+
 // Lifecycle → chip label + Tailwind classes for the Sending domains card.
 const LIFECYCLE_META: Record<DomainLifecycle, { label: string; cls: string }> = {
   provisioning: { label: "Provisioning", cls: "bg-slate-100 text-slate-600 border-slate-200" },
@@ -107,6 +113,8 @@ export default function MailboxesPage() {
   // table no longer competes for space and scrolls sideways.
   const [tab, setTab] = useState<TabKey>("inboxes");
   const [mailboxes, setMailboxes] = useState<MailboxRow[]>([]);
+  const [deletedMailboxes, setDeletedMailboxes] = useState<DeletedMailboxRow[]>([]);
+  const [deletedOpen, setDeletedOpen] = useState(false);
   const [domains, setDomains] = useState<DomainRow[]>([]);
   const [expandedDomainId, setExpandedDomainId] = useState<string | null>(null);
   // Domain a row's "Set up / Add inboxes" button opened the wizard on (null = the header's Add).
@@ -185,6 +193,7 @@ export default function MailboxesPage() {
       const data = await res.json();
       if (res.ok) {
         setMailboxes(data.mailboxes ?? []);
+        setDeletedMailboxes(data.deleted_mailboxes ?? []);
         setDomains(data.domains ?? []);
         setSeedCount(data.seed_count ?? 0);
       } else setBanner({ kind: "error", message: data.error ?? "Failed to load mailboxes" });
@@ -346,7 +355,7 @@ export default function MailboxesPage() {
   async function handleDelete(mb: MailboxRow) {
     if (
       !confirm(
-        `Delete ${mb.email_address}?\n\nThis permanently deletes the Google Workspace user and frees its paid seat (Google keeps it recoverable for about 20 days). Its LeadStart send history and metrics are removed too.`,
+        `Delete ${mb.email_address}?\n\nThis permanently deletes the Google Workspace user and frees its paid seat (Google keeps it recoverable for about 20 days). It stops sending and leaves its campaigns. Its send history stays in LeadStart, in its campaigns' numbers.`,
       )
     )
       return;
@@ -1249,6 +1258,41 @@ export default function MailboxesPage() {
             </div>
             )}
             </>
+          )}
+          {!loading && deletedMailboxes.length > 0 && (
+            <div className={mailboxes.length > 0 ? "mt-4 border-t border-border-soft pt-4" : ""}>
+              <button
+                type="button"
+                onClick={() => setDeletedOpen((v) => !v)}
+                aria-expanded={deletedOpen}
+                className="inline-flex cursor-pointer select-none items-center gap-1.5 text-left text-sm font-medium text-foreground hover:underline"
+              >
+                Deleted from Google Workspace ({deletedMailboxes.length})
+                <ChevronDown
+                  size={14}
+                  className={`text-muted-foreground transition-transform ${deletedOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <Fold open={deletedOpen}>
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  Their Google users are gone, so they no longer send. Their send history stays in their
+                  campaigns&apos; numbers.
+                </p>
+                <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {deletedMailboxes.map((mb) => (
+                    <li key={mb.id} className="min-w-0 border-b border-border-soft py-2">
+                      <div className="text-sm text-foreground [overflow-wrap:anywhere]">{mb.email_address}</div>
+                      <div className="text-[12.5px] text-muted-foreground">
+                        {mb.display_name ? `${mb.display_name} · ` : ""}
+                        {mb.deleted_at
+                          ? `Deleted ${new Date(mb.deleted_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+                          : "Deleted"}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Fold>
+            </div>
           )}
         </CardContent>
       </Card>

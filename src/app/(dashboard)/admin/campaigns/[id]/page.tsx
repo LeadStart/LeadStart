@@ -349,11 +349,13 @@ export default async function AdminCampaignDetailPage({
     // owner can add/remove inboxes at any time. Contacts-tab badge keys off the
     // launch-readiness contacts warning (enrollment count === 0). `usage` marks
     // inboxes claimed by ANOTHER non-completed campaign (dedicated-inbox policy).
+    // A deleted inbox (no Google user left) is never offered.
     const [allMailboxesRes, attachedRes, usage, heldUnprovenRes] = await Promise.all([
       admin
         .from("native_mailboxes")
         .select("id, email_address, status, tags")
         .eq("organization_id", campaign.organization_id)
+        .neq("status", "deleted")
         .order("email_address", { ascending: true }),
       admin
         .from("campaign_mailboxes")

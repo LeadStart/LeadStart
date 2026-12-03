@@ -61,6 +61,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .maybeSingle();
   const mailbox = mbRow as NativeMailbox | null;
   if (!mailbox) return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
+  if (mailbox.status === "deleted") {
+    return NextResponse.json({ error: `${mailbox.email_address} was deleted from Google Workspace, so it can't send.` }, { status: 409 });
+  }
 
   const to = ((body.to ?? "").trim() || user.email || "").toLowerCase();
   if (!to || !EMAIL_RE.test(to)) {

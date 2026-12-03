@@ -347,13 +347,18 @@ async function sendNativeReply(
 ): Promise<string> {
   const { data: mbRow } = await admin
     .from("native_mailboxes")
-    .select("email_address, display_name")
+    .select("email_address, display_name, status")
     .eq("id", pre.native_mailbox_id!)
     .eq("organization_id", pre.organization_id)
     .maybeSingle();
-  const mailbox = mbRow as { email_address: string; display_name: string | null } | null;
+  const mailbox = mbRow as { email_address: string; display_name: string | null; status: string } | null;
   if (!mailbox) {
     throw new Error("The mailbox that received this reply no longer exists.");
+  }
+  if (mailbox.status === "deleted") {
+    throw new Error(
+      `This reply came to ${mailbox.email_address}, which was deleted from Google Workspace, so it can't be answered from LeadStart.`,
+    );
   }
 
   let gmail;

@@ -496,11 +496,13 @@ async function queryInboxHealth(
     error: null,
   };
 
+  // Deleted inboxes (no Google user left) aren't part of the fleet.
   const { data, error } = await admin
     .from("native_mailboxes")
     .select(
       "email_address, status, health_score, health_band, health_checked_at, health_paused_at",
-    );
+    )
+    .neq("status", "deleted");
   if (error) return { ...empty, error: error.message };
 
   const rows = (data ?? []) as {

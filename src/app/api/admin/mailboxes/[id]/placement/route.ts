@@ -154,6 +154,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const admin = createAdminClient();
   const mailbox = await loadMailbox(admin, id, organizationId);
   if (!mailbox) return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
+  if (mailbox.status === "deleted") {
+    return NextResponse.json({ error: `${mailbox.email_address} was deleted from Google Workspace, so it can't send.` }, { status: 409 });
+  }
   if (mailbox.status === "error") {
     return NextResponse.json(
       { error: "This mailbox is in an error state, fix its delegation and resume it first." },

@@ -243,6 +243,16 @@
       "root": "[role=dialog]"
     },
     {
+      "name": "Deleted inboxes",
+      "page": "/app/admin/mailboxes",
+      "open": [
+        {
+          "click": "button:visible:has-text('Deleted from Google Workspace')",
+          "wait": 700
+        }
+      ]
+    },
+    {
       "name": "Add to pipeline",
       "page": "/app/admin/prospects",
       "open": [
